@@ -1,0 +1,24 @@
+{
+  "name": "go2-explorer",
+  "version": "1.0.0",
+  "description": "An interactive 3D field guide to the Unitree Go2 EDU",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/server.mjs",
+    "test": "node scripts/browser-check.mjs",
+    "rebuild-model": "node scripts/prepare-model.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2"
+  }
+}

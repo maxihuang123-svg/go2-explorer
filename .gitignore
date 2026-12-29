@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+*.log
+.DS_Store
+playwright-report/
+test-results/
+public/model/*.obj
+public/model/*.xml
+artifacts/
