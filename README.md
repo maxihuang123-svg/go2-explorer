@@ -6,6 +6,14 @@ Take apart a virtual Unitree Go2 EDU in your browser. Select any of 11 systems t
 
 [![Go2 Explorer showing a numbered robot and the LiDAR panel](docs/explorer.png)](https://maxihuang123-svg.github.io/go2-explorer/)
 
+## [Take the six-question field quiz](https://maxihuang123-svg.github.io/go2-explorer/#quiz)
+
+Which part can measure the distance to a box? Which one can show you the label? Pick a marker directly on the 3D model or choose a part with the keyboard. Each answer comes with an explanation. The final score lets you retry just the questions you missed.
+
+[![The first field quiz question with three numbered markers on the Go2](docs/quiz.png)](https://maxihuang123-svg.github.io/go2-explorer/#quiz)
+
+You can look up a part and come back to the same question. Reload to start a fresh round. The quiz works offline and the answer buttons still work without WebGL.
+
 ## A five-minute robotics lesson
 
 1. Select **4D LiDAR** and turn on **Sensor view**. Compare the scanner's coverage with the front camera. What would each sensor tell you about a closed glass door?
@@ -38,7 +46,7 @@ npx playwright install chromium
 npm test
 ```
 
-The browser tests load the built files in isolation and exercise the model, camera, sensors, local preferences, mobile navigation, keyboard controls and offline edition. You can point `CHROME_TEST_BINARY` at an installed Chromium executable.
+The browser tests load the built files in isolation and exercise the model, field quiz, WebGL fallback, camera, sensors, local preferences, mobile navigation, keyboard controls and offline edition. You can point `CHROME_TEST_BINARY` at an installed Chromium executable.
 
 - [Part descriptions and references](src/data.js) contain the teaching material.
 - [Viewer](src/robot.js) handles picking, highlighting, camera controls and poses.

@@ -23,7 +23,7 @@ export class RobotViewer {
     try {
       this.renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
     } catch {
-      this.fallback('3D needs WebGL. You can still explore every part using the list below.');
+      this.fallback('3D needs WebGL. The part list and field quiz still work.');
       return;
     }
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
@@ -92,7 +92,7 @@ export class RobotViewer {
         button.dataset.part = p.id;
         button.setAttribute('aria-label', `${p.number} ${p.title}`);
         button.innerHTML = `<span>${p.number}</span> <b>${p.title}</b>`;
-        button.addEventListener('click', () => select(p.id));
+        // The app handles marker clicks through its delegated [data-part] listener.
         this.overlay.append(button);
         return { button, part: p };
       });
@@ -101,7 +101,7 @@ export class RobotViewer {
     let down;
     this.renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
     this.renderer.domElement.addEventListener('pointerup', (e) => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !this.model) return;
+      if (this.quizChoices || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !this.model) return;
       const r = this.renderer.domElement.getBoundingClientRect();
       this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
       this.ray.setFromCamera(this.pointer, this.camera);
@@ -233,6 +233,13 @@ export class RobotViewer {
     this.sensorGroup.add(cam);
     this.cameraCoverage = cam;
     this.sensorGroup.visible = false;
+  }
+  setQuizMarkers(choices, answered = false) {
+    this.quizChoices = choices;
+    this.markers?.forEach(({ button, part }) => {
+      button.hidden = choices !== null && !choices.includes(part.id);
+      button.disabled = answered;
+    });
   }
   setSelected(id) {
     this.invalidate();

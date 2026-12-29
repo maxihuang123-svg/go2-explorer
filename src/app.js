@@ -1,5 +1,6 @@
 import { parts, sources, capabilities, layers, glossary, tasks } from './data.js';
 import { icon } from './icons.js';
+import { quiz, quizAction, syncQuiz } from './quiz.js';
 import { RobotViewer } from './robot.js';
 
 const $ = (s) => document.querySelector(s);
@@ -32,6 +33,7 @@ let selected = 'lidar',
   clawScenario = 'status';
 const routes = [
   ['explore', 'cube', 'Explore the robot'],
+  ['quiz', 'clipboard', 'Field quiz'],
   ['sensors', 'radar', 'Sensors & perception'],
   ['capabilities', 'walk', 'What it can do'],
   ['software', 'layers', 'How it works'],
@@ -40,6 +42,7 @@ const routes = [
 ];
 const titles = {
   explore: ['Explore the Go2.', 'Select a part to see how it works. Drag the model to rotate it.'],
+  quiz: ['Field quiz.', 'Choose a numbered marker on the robot or pick a part from the list.'],
   sensors: ['How it senses the world.', 'Different sensors answer different questions.'],
   capabilities: ['From sensing to doing.', 'Understand what comes built in—and what you would build.'],
   software: ['Inside the control loop.', 'Separate task planning, movement requests and physical feedback.'],
@@ -48,7 +51,7 @@ const titles = {
 };
 
 $('#app').innerHTML =
-  `<aside class="sidebar"><a href="#explore" class="brand" aria-label="Go2 field guide home"><span class="brand-mark">${icon('cube')}</span><span>go2<span class="brand-period">.</span><small>FIELD GUIDE</small></span></a><div class="edition"><span class="dot"></span> UNITREE GO2 EDU</div><nav aria-label="Guide sections">${routes.map(([id, i, title]) => `<a href="#${id}" data-nav="${id}">${icon(i)}<span>${title}</span>${icon('chevron', 'nav-arrow')}</a>`).join('')}</nav><div class="sidebar-footer"><div class="local-label">${icon('book')} Independent field guide</div><p><a href="https://github.com/maxihuang123-svg/go2-explorer" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></p><div class="sidebar-meta"><span>Interactive 3D guide</span><span>v1.0</span></div></div></aside><div class="app-main"><header class="topbar"><div class="breadcrumb">Unitree <span>/</span> Go2 EDU <span>/</span> <b id="crumb">Explore</b></div><a class="configuration-link" href="#reference">${icon('settings')}<span>Hardware notes</span>${icon('chevron')}</a></header><main id="main" tabindex="-1"><div class="page-heading"><div><h1 id="page-title"></h1><p id="page-description"></p></div><span class="learning-badge">${icon('book')} Learn by exploring</span></div><div id="page-content"></div></main><footer class="page-footer"><span>Independent learning guide · Model adapted from Unitree MuJoCo</span><a href="#reference">Sources & configuration ${icon('arrow')}</a></footer></div>`;
+  `<aside class="sidebar"><a href="#explore" class="brand" aria-label="Go2 field guide home"><span class="brand-mark">${icon('cube')}</span><span>go2<span class="brand-period">.</span><small>FIELD GUIDE</small></span></a><div class="edition"><span class="dot"></span> UNITREE GO2 EDU</div><nav aria-label="Guide sections">${routes.map(([id, i, title]) => `<a href="#${id}" data-nav="${id}">${icon(i)}<span>${title}</span>${icon('chevron', 'nav-arrow')}</a>`).join('')}</nav><div class="sidebar-footer"><div class="local-label">${icon('book')} Independent field guide</div><p><a href="https://github.com/maxihuang123-svg/go2-explorer" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></p><div class="sidebar-meta"><span>Interactive 3D guide</span><span>v1.1</span></div></div></aside><div class="app-main"><header class="topbar"><div class="breadcrumb">Unitree <span>/</span> Go2 EDU <span>/</span> <b id="crumb">Explore</b></div><a class="configuration-link" href="#reference">${icon('settings')}<span>Hardware notes</span>${icon('chevron')}</a></header><main id="main" tabindex="-1"><div class="page-heading"><div><h1 id="page-title"></h1><p id="page-description"></p></div><span class="learning-badge">${icon('book')} Learn by exploring</span></div><div id="page-content"></div></main><footer class="page-footer"><span>Independent learning guide · Model adapted from Unitree MuJoCo</span><a href="#reference">Sources & configuration ${icon('arrow')}</a></footer></div>`;
 
 const viewerWrap = document.createElement('section');
 viewerWrap.className = 'viewer-wrap';
@@ -58,6 +61,7 @@ document.querySelectorAll('[data-nav]').forEach((link, i) => {
     'aria-label',
     [
       'Explore the robot',
+      'Field quiz',
       'Sensors & perception',
       'Abilities: what it can do',
       'Software: how it works',
@@ -67,7 +71,7 @@ document.querySelectorAll('[data-nav]').forEach((link, i) => {
   );
   const label = document.createElement('small');
   label.className = 'mobile-nav-name';
-  label.textContent = ['Explore', 'Sensors', 'Abilities', 'Software', 'OpenClaw', 'Reference'][i];
+  label.textContent = ['Explore', 'Quiz', 'Sensors', 'Abilities', 'Software', 'OpenClaw', 'Reference'][i];
   link.append(label);
 });
 viewerWrap.innerHTML = `<div class="viewer-top"><span class="viewer-name">Go2 EDU <span>3D explorer</span></span><span class="offline-indicator"><span></span> Educational model</span></div><div class="viewer-toolbar"><div class="segmented" aria-label="Camera presets"><button data-view="perspective" class="active" aria-label="3D perspective view">3D</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="top">Top</button></div><div class="view-toggles"><button id="coverage-toggle" aria-pressed="false">${icon('radar')}<span>Sensor view</span></button><button id="explode-toggle" aria-pressed="false">${icon('layers')}<span>Separate legs</span></button></div></div><div id="robot-canvas" class="robot-canvas"></div><div class="model-bottom"><span class="model-hint">${icon('cube')} Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Select a part</span><div class="model-buttons"><button id="label-toggle" class="icon-button" aria-label="Hide part labels" aria-pressed="true">${icon('eye')}</button><button id="zoom-in" class="icon-button" aria-label="Zoom in">${icon('plus')}</button><button id="zoom-out" class="icon-button" aria-label="Zoom out">${icon('minus')}</button><button id="reset-view" class="icon-button" aria-label="Reset 3D view">${icon('reset')}</button></div></div><div id="model-note" class="model-note" hidden>Coverage is schematic, not calibrated. Internal locations are approximate.</div><div id="motion-note" class="motion-note" hidden><span>Illustrative joint motion · no robot connected</span><button id="stop-motion">${icon('stop')} Stop</button></div>`;
@@ -222,6 +226,7 @@ function reference() {
 }
 
 function selectPart(id) {
+  if (route === 'quiz') return quizAction(viewer, 'answer', id);
   if (!parts.some((p) => p.id === id)) return;
   const focused = document.activeElement,
     focusPart = focused?.closest('.parts-grid') ? focused.dataset.part : null;
@@ -257,7 +262,7 @@ function render() {
     if (a.dataset.nav === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  const views = { explore, sensors, capabilities: abilities, software, openclaw, reference };
+  const views = { explore, quiz, sensors, capabilities: abilities, software, openclaw, reference };
   $('#page-content').innerHTML = views[route]();
   if ($('#viewer-slot')) {
     $('#viewer-slot').append(viewerWrap);
@@ -265,7 +270,11 @@ function render() {
     viewer.toggleCoverage(route === 'sensors');
     $('#coverage-toggle').setAttribute('aria-pressed', String(route === 'sensors'));
     $('#model-note').hidden = route !== 'sensors';
-    viewer.setSelected(selected);
+    if (route === 'quiz') syncQuiz(viewer);
+    else {
+      viewer.setQuizMarkers(null);
+      viewer.setSelected(selected);
+    }
     requestAnimationFrame(() => viewer.resize());
   }
   document.querySelectorAll('.table-scroll').forEach((t) => {
@@ -280,6 +289,11 @@ function render() {
 }
 
 document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-quiz], [data-answer]');
+  if (route === 'quiz' && button) {
+    quizAction(viewer, button.dataset.quiz ?? 'answer', button.dataset.answer);
+    return;
+  }
   const p = e.target.closest('[data-part]');
   if (p) {
     selectPart(p.dataset.part);

@@ -82,6 +82,50 @@ await check('Dragging the model changes the rendered 3D view', async () => {
 });
 await page.evaluate(() => scrollTo(0, 0));
 await page.screenshot({ path: fileURLToPath(new URL('desktop.png', out)), fullPage: true });
+await check('Quiz scores model and keyboard answers, then retries only missed questions', async () => {
+  await page.click('[data-nav=quiz]');
+  await page.waitForSelector('#quiz-panel');
+  const choices = ['lidar', 'motors', 'imu', 'camera', 'feet', 'compute'];
+  const markers = page.locator('.part-marker:not([hidden])');
+  assert.equal(await markers.count(), 3);
+  assert.equal(await page.locator('.part-marker.selected').count(), 0);
+  await page.screenshot({ path: fileURLToPath(new URL('quiz.png', out)) });
+  await page.click('.part-marker[data-part=lidar]');
+  assert.match(await page.innerText('#quiz-feedback'), /Correct/);
+  assert.equal(await page.locator('[data-answer]:enabled').count(), 0);
+  await page.click('[data-quiz=next]');
+  await page.locator('[data-answer=battery]').focus();
+  await page.keyboard.press('Enter');
+  assert.match(await page.innerText('#quiz-feedback'), /12 joint actuators/);
+  assert.equal(await page.getAttribute('.part-marker.selected', 'data-part'), 'motors');
+  await page.click('[data-nav=explore]');
+  await page.waitForSelector('#part-detail');
+  assert.equal(await markers.count(), 9);
+  assert.equal(await page.locator('.part-marker:disabled').count(), 0);
+  assert.equal(await page.innerText('#part-detail h2'), '4D LiDAR');
+  await page.click('[data-nav=quiz]');
+  await page.waitForSelector('#quiz-panel');
+  assert.equal(await page.locator('[data-answer].miss').count(), 1);
+  for (const id of choices.slice(2)) {
+    await page.click('[data-quiz=next]');
+    assert.equal(await markers.count(), 3);
+    await page.click('[data-answer=' + id + ']');
+    assert.match(await page.innerText('#quiz-feedback'), /Correct/);
+  }
+  await page.click('[data-quiz=next]');
+  assert.equal(await page.innerText('#quiz-panel h2'), '5 of 6 correct');
+  await page.click('[data-quiz=retry]');
+  assert.equal(await page.innerText('.quiz-kicker span:first-child'), 'Question 1 of 1');
+  await page.click('[data-answer=motors]');
+  await page.click('[data-quiz=next]');
+  assert.equal(await page.innerText('#quiz-panel h2'), '1 of 1 correct');
+  assert.equal(await page.locator('[data-quiz=retry]').count(), 0);
+  await page.click('[data-quiz=restart]');
+  assert.equal(await page.innerText('.quiz-kicker span:first-child'), 'Question 1 of 6');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.screenshot({ path: fileURLToPath(new URL('quiz-phone.png', out)), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+});
 await check('Sensor route survives navigation and part selection', async () => {
   await page.locator('[data-nav=sensors]').click();
   await page.locator('.sensor-selector [data-part=camera]').click();
@@ -127,7 +171,7 @@ await check('Hardware notes and learning progress persist locally', async () => 
 await check('Desktop and mobile pages reflow without horizontal overflow', async () => {
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['explore', 'sensors', 'capabilities', 'software', 'openclaw', 'reference']) {
+    for (const route of ['explore', 'quiz', 'sensors', 'capabilities', 'software', 'openclaw', 'reference']) {
       await page.locator(`[data-nav=${route}]`).click();
       assert(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
@@ -161,6 +205,23 @@ await check('The production guide works offline', async () => {
   await page.locator('#robot-canvas[data-ready=true]').waitFor({ timeout: 45000 });
   assert(await page.locator('#page-title').isVisible());
 });
+await check('Direct quiz link works with WebGL unavailable', async () => {
+  const fallback = await context.newPage();
+  fallback.on('pageerror', (err) => errors.push(err.message));
+  await fallback.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.includes('webgl') ? null : original.call(this, type, ...args);
+    };
+  });
+  await fallback.goto(origin + '#quiz');
+  await fallback.waitForSelector('.model-error');
+  await fallback.click('[data-answer=camera]');
+  assert.match(await fallback.innerText('#quiz-feedback'), /Correct answer · 4D LiDAR/);
+  await fallback.click('[data-quiz=restart]');
+  assert.equal(await fallback.locator('[data-answer]:enabled').count(), 3);
+  await fallback.close();
+});
 await check('Portable file opens without a server', async () => {
   const portable = await browser.newPage();
   portable.on('pageerror', (err) => errors.push(err.message));
@@ -169,6 +230,9 @@ await check('Portable file opens without a server', async () => {
   });
   await portable.goto(new URL('../artifacts/offline/index.html', import.meta.url).href);
   await portable.locator('#robot-canvas[data-ready=true]').waitFor({ timeout: 45000 });
+  await portable.click('[data-nav=quiz]');
+  await portable.click('[data-answer=lidar]');
+  assert.match(await portable.innerText('#quiz-feedback'), /Correct/);
   await portable.close();
 });
 assert.deepEqual(errors, [], 'Browser JavaScript errors');
