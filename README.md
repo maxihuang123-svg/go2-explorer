@@ -4,6 +4,12 @@ Take apart a virtual Unitree Go2 EDU in your browser. Select any of 11 systems t
 
 **[Explore the Go2](https://maxihuang123-svg.github.io/go2-explorer/)** · [Download the offline edition](https://github.com/maxihuang123-svg/go2-explorer/releases/latest/download/go2-explorer-offline.zip)
 
+## Demo
+
+Watch the virtual Go2 walk, separate its legs to inspect the joints, then compare the LiDAR and front camera in the [field quiz](https://maxihuang123-svg.github.io/go2-explorer/#quiz).
+
+https://github.com/user-attachments/assets/319850e0-af68-4000-8b38-dd10ec91af7f
+
 [![Go2 Explorer showing a numbered robot and the LiDAR panel](docs/explorer.png)](https://maxihuang123-svg.github.io/go2-explorer/)
 
 ## [Take the six-question field quiz](https://maxihuang123-svg.github.io/go2-explorer/#quiz)
